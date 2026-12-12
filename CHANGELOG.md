@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.4-windows.17 (2026-12-12)
+
+- Blend the sidebar footer card into the native surface, center the quota labels in larger rings, and increase the percentage and reset-time font sizes.
+- Keep the footer card and its tooltip available while the profile or native usage menu is open.
+
+### Sidebar placement introduced in the Windows.16 local build
+
+- Show the quota card to the left of the native usage button in the new Windows sidebar footer. Keep native controls in place as the update button appears and disappears.
+- Fall back to percentages when the footer runs low on space, hide the card when it cannot fit safely, and close its tooltip while a native footer menu is open.
+
 ## 0.9.4-windows.15 (2026-11-08)
 
 - Hide the quota card and its tooltip while a native sidebar menu such as the profile menu is open. Recheck the available space when the menu closes. UI component version 56.

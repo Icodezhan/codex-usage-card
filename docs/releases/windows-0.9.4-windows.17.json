@@ -1,0 +1,25 @@
+{
+  "version": "0.9.4-windows.17",
+  "date": "2026-12-12",
+  "archive": "CodexUsageCard-Windows-0.9.4-windows.17-x64.zip",
+  "bytes": 34034181,
+  "sha256": "f8e20fa00c33e100b0b6f6af529badeeaf214007b97e9d29aad4d99c5244d863",
+  "platform": "windows",
+  "architecture": "x64",
+  "node": {
+    "version": "v24.14.1",
+    "authenticode": "Valid, OpenJS Foundation"
+  },
+  "changes": [
+    "Show quota rings beside the native usage button in the redesigned sidebar footer",
+    "Blend the card into the footer and center period labels in larger rings",
+    "Keep the footer card visible when the profile or usage menu is open"
+  ],
+  "verification": {
+    "core_tests": "10 passed",
+    "browser_tests": "passed: footer placement, label centering, update-button movement, width fallback, menu visibility and legacy rail",
+    "package": "CRC, payload hashes, source equality, extracted agent syntax and bundled runtime copy passed",
+    "live_client": "OpenAI.Codex 26.1209.2770.0, UI 58. Footer placement, centered labels and live quota confirmed on this computer."
+  },
+  "includes_user_data": false
+}

@@ -109,6 +109,77 @@ checks.restoresRail = !badge.hidden;
 window.__codexUsageBadge.update({updatedAt:Date.now()-180000,stale:false});
 const expired = window.__codexUsageBadge.status();
 checks.expiredLabelsCleared = resetLabels().every(text=>text==='—') && expired.rings.every(r=>r.resetText===null);
+const sidebar = document.createElement('aside');
+sidebar.id = 'app-shell-sidebar';
+sidebar.style.width = '420px';
+sidebar.style.paddingTop = '220px';
+sidebar.innerHTML = '<div id="new-footer" style="display:flex;align-items:center;gap:8px;height:40px">' +
+  '<div style="flex:1;min-width:0"><button id="new-profile" aria-label="打开个人资料菜单" aria-expanded="false" style="width:100%">Profile</button></div>' +
+  '<div id="actions" style="display:flex;align-items:center;gap:4px">' +
+  '<div><button id="native-usage" aria-label="利用状況" aria-expanded="false"><span class="indicator-fixture" data-transition-phase="settled">Usage</span></button></div></div></div>';
+document.body.prepend(sidebar);
+nav.hidden = true;
+nav.style.display = 'none';
+const api = window.__codexUsageBadge;
+const actions = sidebar.querySelector('#actions');
+const nativeUsage = sidebar.querySelector('#native-usage');
+const newProfile = sidebar.querySelector('#new-profile');
+const usageBefore = rect(nativeUsage).left;
+api.update(${JSON.stringify({ ...value, updatedAt: Date.now(), stale: false })});
+checks.footerPlacement = api.status().placed && api.status().layout === 'footer' && badge.parentElement === actions &&
+  badge.nextElementSibling.contains(nativeUsage) && rect(badge).right <= rect(nativeUsage).left &&
+  rect(nativeUsage).left === usageBefore && !badge.hasAttribute('data-compact');
+checks.footerBlendsIntoSidebar = getComputedStyle(badge).backgroundColor === 'rgba(0, 0, 0, 0)' &&
+  getComputedStyle(badge).boxShadow === 'none';
+checks.footerLabelsCentered = [...badge.querySelectorAll('.usage-ring-label')].every((group, index) => {
+  const ring = rect(group.querySelector('.usage-ring'));
+  const label = group.querySelector('.usage-window');
+  const box = rect(label);
+  return label.textContent === ['5h','周'][index] && ring.width >= 24 &&
+    Math.abs(ring.left + ring.right - box.left - box.right) <= 1 &&
+    Math.abs(ring.top + ring.bottom - box.top - box.bottom) <= 1;
+});
+const badgeBefore = rect(badge).right;
+const updateButton = document.createElement('button');
+updateButton.textContent = 'Update';
+updateButton.style.width = '80px';
+actions.append(updateButton);
+await waitForPlacement();
+checks.footerFollowsUpdate = !badge.hidden && rect(badge).right < badgeBefore &&
+  rect(badge).right <= rect(nativeUsage).left && rect(nativeUsage).right < rect(updateButton).left && canHit(updateButton);
+sidebar.style.width = (rect(badge).width + rect(nativeUsage.parentElement).width + rect(updateButton).width + 8 + 4 + 4 + 72) + 'px';
+await waitForPlacement();
+checks.footerCompacts = !badge.hidden && badge.hasAttribute('data-compact') &&
+  getComputedStyle(badge.querySelector('.usage-reset')).display === 'none' && canHit(newProfile) && canHit(updateButton);
+badge.dispatchEvent(new FocusEvent('focus'));
+checks.footerCompactTooltipKeepsReset = !tooltip.hidden && tooltip.textContent.includes('18:30') &&
+  rect(tooltip).bottom < rect(badge).top;
+badge.dispatchEvent(new FocusEvent('blur'));
+sidebar.style.width = '180px';
+await waitForPlacement();
+checks.footerYieldsAtSmallWidth = badge.hidden && canHit(nativeUsage) && canHit(updateButton);
+updateButton.remove();
+sidebar.style.width = '420px';
+await waitForPlacement();
+checks.footerRestores = !badge.hidden && !badge.hasAttribute('data-compact') && rect(badge).right === badgeBefore;
+for (const [trigger, name] of [[newProfile, 'Avatar'], [nativeUsage, 'Usage']]) {
+  badge.dispatchEvent(new FocusEvent('focus'));
+  trigger.setAttribute('aria-expanded', 'true');
+  await waitForPlacement();
+  checks['footerStaysVisibleFor' + name] = api.status().placed && !tooltip.hidden && canHit(trigger);
+  badge.dispatchEvent(new FocusEvent('blur'));
+  badge.dispatchEvent(new FocusEvent('focus'));
+  checks['footerTooltipAvailableWith' + name + 'Open'] = !tooltip.hidden;
+  trigger.setAttribute('aria-expanded', 'false');
+  await waitForPlacement();
+  badge.dispatchEvent(new FocusEvent('blur'));
+}
+sidebar.inert = true;
+await waitForPlacement();
+checks.footerHiddenWhenSidebarInert = badge.hidden;
+sidebar.inert = false;
+await waitForPlacement();
+checks.footerRestoredWhenSidebarReturns = api.status().placed;
 window.__codexUsageBadge.destroy();
 const clean = !document.querySelector('#codex-usage-badge,#codex-usage-tooltip,#codex-usage-badge-style');
 const result = first.placed && first.mode === 'dual' && unique && text.includes('95%') && text.includes('53%') && expired.stale && expired.rings.every(r=>r.percent===null) && clean && Object.values(checks).every(Boolean);
@@ -118,13 +189,13 @@ document.body.append(JSON.stringify({first,unique,text,expired,clean,checks}));
 </script></body></html>`);
 try {
   const result = spawnSync(edge, ['--headless', '--disable-gpu', '--no-first-run', '--disable-extensions',
-    '--disable-background-networking', '--dump-dom', '--window-size=900,1000', '--virtual-time-budget=6000',
+    '--disable-background-networking', '--dump-dom', '--window-size=900,1000', '--virtual-time-budget=9000',
     '--user-data-dir=' + path.join(temp, 'profile'), pathToFileURL(fixture).href],
     { encoding: 'utf8', timeout: 25000, windowsHide: true, maxBuffer: 2 * 1024 * 1024 });
   if (result.error || !result.stdout?.includes('data-smoke-result="PASS"')) {
     console.error(result.stdout?.match(/<\/script>([\s\S]*)<\/body>/)?.[1] || result.error?.message || result.stderr || `Browser exited ${result.status} without returning a DOM. Try EDGE_BIN with a working Chromium executable.`);
     process.exitCode = 1;
-  } else console.log('PASS: real Chromium rendering, profile menu hide/recovery, update-button clearance, short-rail fallback/recovery, dynamic styles, single/dual layout, singleton, expiry and cleanup.');
+  } else console.log('PASS: Chromium footer styling, centered ring labels, update-button clearance, narrow layout, open-menu visibility and legacy rail.');
 } finally {
   // The target is created above by mkdtemp, never a user-supplied path.
   try {
