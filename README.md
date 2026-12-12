@@ -4,7 +4,7 @@
 
 ## 效果图
 
-![Codex 侧栏中的五小时和周额度圆环，以及展开的额度详情](docs/images/usage-card-preview.png)
+![Windows 版 Codex 侧栏底部的五小时和周额度圆环，位于官方额度圆圈左侧](docs/images/usage-card-preview.png)
 
 ## 安装
 
@@ -12,11 +12,11 @@
 
 ### Windows 10/11 x64
 
-1. 从 [Windows `0.9.4-windows.15` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.4-windows.15) 下载 `CodexUsageCard-Windows-0.9.4-windows.15-x64.zip`。安装包内置 Node.js 24.14.1。
+1. 从 [Windows `0.9.4-windows.17` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.4-windows.17) 下载 `CodexUsageCard-Windows-0.9.4-windows.17-x64.zip`。安装包内置 Node.js 24.14.1。
 2. 在下载目录运行以下 PowerShell 命令，对照 `.zip.sha256` 文件中的哈希值。确认一致后完整解压 ZIP。
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 -LiteralPath '.\CodexUsageCard-Windows-0.9.4-windows.15-x64.zip'
+   Get-FileHash -Algorithm SHA256 -LiteralPath '.\CodexUsageCard-Windows-0.9.4-windows.17-x64.zip'
    ```
 
 3. 双击解压目录中的 `Install.cmd`，等待安装成功。
