@@ -197,7 +197,7 @@ class AppServerClient extends require('node:events').EventEmitter {
 }
 
 function installUsageBadge() {
-  const VERSION = 58;
+  const VERSION = 59;
   const KEY = '__codexUsageBadge';
   if (window[KEY]?.version === VERSION) {
     window[KEY].place();
@@ -329,6 +329,7 @@ function installUsageBadge() {
     #codex-usage-badge[data-layout="footer"] .usage-reset { width: auto; padding: 0 2px; font-size: 11px; line-height: 15px; }
     #codex-usage-badge[data-layout="footer"][data-compact] .usage-reset { display: none; }
     #codex-usage-badge[data-layout="footer"][data-measuring] { position: absolute; }
+    [data-codex-usage-card-native-hidden] { display: none !important; }
     #codex-usage-badge[data-tone="warning"], #codex-usage-badge .usage-secondary[data-tone="warning"] { --usage-color: var(--usage-warning-color); --usage-soft: var(--usage-warning-soft); --usage-ring-track: var(--usage-warning-track); --usage-glow: var(--usage-warning-glow); }
     #codex-usage-badge[data-tone="danger"], #codex-usage-badge .usage-secondary[data-tone="danger"] { --usage-color: var(--usage-danger-color); --usage-soft: var(--usage-danger-soft); --usage-ring-track: var(--usage-danger-track); --usage-glow: var(--usage-danger-glow); }
     #codex-usage-badge[data-tone="muted"], #codex-usage-badge .usage-secondary[data-tone="muted"] { --usage-color: var(--usage-muted-color); --usage-soft: var(--usage-muted-soft); --usage-ring-track: var(--usage-muted-track); --usage-glow: var(--usage-muted-glow); }
@@ -369,6 +370,8 @@ function installUsageBadge() {
   let placementTimer = null;
   let hoverTimer = null;
   let rail = null;
+  let hiddenUsageItem = null;
+  let hiddenUsageTrigger = null;
   let placementReason = 'no-rail';
   const observedLayoutNodes = new Set();
   let disposed = false;
@@ -378,8 +381,9 @@ function installUsageBadge() {
     value = { ...value, stale: true, percent: null, resetText: null, tone: 'muted', title: '用量数据已过期，正在等待重新连接',
       rings: value.rings?.map(ring => ({ ...ring, percent: null, resetText: null, tone: 'muted', title: `${ring.label}：暂不可用` })) ?? null };
     render();
+    return true;
   }
-  const freshnessTimer = setInterval(expireValue, 1000);
+  const freshnessTimer = setInterval(() => { if (expireValue()) place(); }, 1000);
   const visible = (el) => {
     if (!el?.isConnected) return false;
     const r = el.getBoundingClientRect();
@@ -568,7 +572,8 @@ function installUsageBadge() {
       if (!visible(sidebar) || sidebar.closest('[inert], [data-sidebar-collapsed="true"]')) continue;
       const buttons = sidebar.querySelectorAll('button[aria-label], [role="button"][aria-label]');
       for (const usage of buttons) {
-        if (usage.closest('nav[data-app-navigation-rail]') || !visible(usage)) continue;
+        if (usage.closest('nav[data-app-navigation-rail]') ||
+            (!hiddenUsageItem?.contains(usage) && !visible(usage))) continue;
         // The native indicator identifies this button even when the UI language changes.
         const label = usage.getAttribute('aria-label')?.trim() ?? '';
         if (!usage.querySelector('[class*="indicator-"][data-transition-phase]') &&
@@ -591,10 +596,28 @@ function installUsageBadge() {
     }
     return null;
   }
+  function setHiddenUsageItem(item, trigger = null) {
+    hiddenUsageTrigger = trigger;
+    if (hiddenUsageItem === item) return;
+    hiddenUsageItem?.removeAttribute('data-codex-usage-card-native-hidden');
+    hiddenUsageItem = item;
+    hiddenUsageItem?.setAttribute('data-codex-usage-card-native-hidden', '');
+  }
+  function isDedicatedUsageItem(item, usage) {
+    // Only remove a wrapper if every level contains the usage trigger alone.
+    for (let el = usage; el !== item; el = el.parentElement) {
+      if (el.parentElement.childElementCount !== 1) return false;
+    }
+    return true;
+  }
   function placeInSidebarFooter({ row, leading, controls, item, usage, profile }) {
     observeLayout([row, controls, usage]);
     setLayout('footer');
     if (badge.parentElement !== controls || badge.nextElementSibling !== item) controls.insertBefore(badge, item);
+
+    const hasQuota = !value.stale && (Number.isFinite(value.percent) || value.rings?.some(ring => Number.isFinite(ring.percent)));
+    const replaceUsage = hasQuota && isDedicatedUsageItem(item, usage) && usage.getAttribute('aria-expanded') !== 'true';
+    setHiddenUsageItem(replaceUsage ? item : null, replaceUsage ? usage : null);
 
     // Measure native controls without the card so inserting it cannot shrink or move them.
     badge.hidden = false;
@@ -610,7 +633,8 @@ function installUsageBadge() {
       const profileBounds = profile.getBoundingClientRect();
       // Leave room for the avatar and part of the profile label.
       return identity.width >= 84 && card.left >= Math.max(0, identity.right, profileBounds.right) - 1 &&
-        card.right <= anchor.left + 1 && card.top >= Math.max(0, bounds.top) - 1 &&
+        card.right <= (replaceUsage ? Math.min(innerWidth, bounds.right) : anchor.left) + 1 &&
+        card.top >= Math.max(0, bounds.top) - 1 &&
         card.bottom <= Math.min(innerHeight, bounds.bottom) + 1 &&
         native.every(({ el, bounds: original }) => {
           const r = el.getBoundingClientRect();
@@ -622,7 +646,10 @@ function installUsageBadge() {
     if (!fits()) badge.setAttribute('data-compact', '');
     badge.hidden = !fits();
     placementReason = badge.hidden ? 'insufficient-space' : 'visible';
-    if (badge.hidden) hideTooltip();
+    if (badge.hidden) {
+      setHiddenUsageItem(null);
+      hideTooltip();
+    }
     else if (!tooltip.hidden) positionTooltip();
   }
   function place() {
@@ -635,6 +662,7 @@ function installUsageBadge() {
       placeInSidebarFooter(footer);
       return;
     }
+    setHiddenUsageItem(null);
     setLayout('rail');
     rail = [...document.querySelectorAll('nav[data-app-navigation-rail]')].find(visible) ?? null;
     if (hideForOpenRailMenu()) return;
@@ -697,6 +725,9 @@ function installUsageBadge() {
   }
   const observer = new MutationObserver(records => {
     if (!records.some(r => !badge.contains(r.target) && !tooltip.contains(r.target) && r.target !== style)) return;
+    // Reveal a shared wrapper before the next paint if the client adds controls to it.
+    if (hiddenUsageItem && (!hiddenUsageItem.contains(hiddenUsageTrigger) ||
+        !isDedicatedUsageItem(hiddenUsageItem, hiddenUsageTrigger))) setHiddenUsageItem(null);
     if (!hideForOpenRailMenu()) schedulePlacement();
   });
   const resizeObserver = new ResizeObserver(schedulePlacement);
@@ -730,6 +761,7 @@ function installUsageBadge() {
       hideTooltip();
       window.removeEventListener('resize', schedulePlacement);
       document.removeEventListener('visibilitychange', hideTooltip);
+      setHiddenUsageItem(null);
       badge.remove(); tooltip.remove(); style.remove();
       delete window[KEY];
     }
@@ -852,7 +884,7 @@ function windowsCodexCandidates(appPath) {
     path.join(root, 'resources', 'codex-cli', 'codex.exe')];
 }
 
-var AGENT_VERSION = '0.9.4-windows.17';
+var AGENT_VERSION = '0.9.4-windows.18';
 
 function parseArgs(argv) {
   const options = {

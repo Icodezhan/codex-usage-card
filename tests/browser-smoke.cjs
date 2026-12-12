@@ -124,11 +124,11 @@ const api = window.__codexUsageBadge;
 const actions = sidebar.querySelector('#actions');
 const nativeUsage = sidebar.querySelector('#native-usage');
 const newProfile = sidebar.querySelector('#new-profile');
-const usageBefore = rect(nativeUsage).left;
+const usageItem = nativeUsage.parentElement;
+const nativeCircleHidden = () => getComputedStyle(usageItem).display === 'none';
 api.update(${JSON.stringify({ ...value, updatedAt: Date.now(), stale: false })});
 checks.footerPlacement = api.status().placed && api.status().layout === 'footer' && badge.parentElement === actions &&
-  badge.nextElementSibling.contains(nativeUsage) && rect(badge).right <= rect(nativeUsage).left &&
-  rect(nativeUsage).left === usageBefore && !badge.hasAttribute('data-compact');
+  badge.nextElementSibling === usageItem && nativeCircleHidden() && !badge.hasAttribute('data-compact');
 checks.footerBlendsIntoSidebar = getComputedStyle(badge).backgroundColor === 'rgba(0, 0, 0, 0)' &&
   getComputedStyle(badge).boxShadow === 'none';
 checks.footerLabelsCentered = [...badge.querySelectorAll('.usage-ring-label')].every((group, index) => {
@@ -146,8 +146,9 @@ updateButton.style.width = '80px';
 actions.append(updateButton);
 await waitForPlacement();
 checks.footerFollowsUpdate = !badge.hidden && rect(badge).right < badgeBefore &&
-  rect(badge).right <= rect(nativeUsage).left && rect(nativeUsage).right < rect(updateButton).left && canHit(updateButton);
-sidebar.style.width = (rect(badge).width + rect(nativeUsage.parentElement).width + rect(updateButton).width + 8 + 4 + 4 + 72) + 'px';
+  nativeCircleHidden() && rect(badge).right <= rect(updateButton).left && canHit(updateButton);
+checks.footerUpdateKeepsNativePosition = rect(updateButton).right === rect(sidebar).right && rect(updateButton).width === 80;
+sidebar.style.width = (rect(badge).width + rect(updateButton).width + 8 + 4 + 72) + 'px';
 await waitForPlacement();
 checks.footerCompacts = !badge.hidden && badge.hasAttribute('data-compact') &&
   getComputedStyle(badge.querySelector('.usage-reset')).display === 'none' && canHit(newProfile) && canHit(updateButton);
@@ -157,23 +158,32 @@ checks.footerCompactTooltipKeepsReset = !tooltip.hidden && tooltip.textContent.i
 badge.dispatchEvent(new FocusEvent('blur'));
 sidebar.style.width = '180px';
 await waitForPlacement();
-checks.footerYieldsAtSmallWidth = badge.hidden && canHit(nativeUsage) && canHit(updateButton);
-updateButton.remove();
+checks.footerYieldsAtSmallWidth = badge.hidden && !nativeCircleHidden() && canHit(nativeUsage) && canHit(updateButton);
 sidebar.style.width = '420px';
 await waitForPlacement();
-checks.footerRestores = !badge.hidden && !badge.hasAttribute('data-compact') && rect(badge).right === badgeBefore;
-for (const [trigger, name] of [[newProfile, 'Avatar'], [nativeUsage, 'Usage']]) {
-  badge.dispatchEvent(new FocusEvent('focus'));
-  trigger.setAttribute('aria-expanded', 'true');
-  await waitForPlacement();
-  checks['footerStaysVisibleFor' + name] = api.status().placed && !tooltip.hidden && canHit(trigger);
-  badge.dispatchEvent(new FocusEvent('blur'));
-  badge.dispatchEvent(new FocusEvent('focus'));
-  checks['footerTooltipAvailableWith' + name + 'Open'] = !tooltip.hidden;
-  trigger.setAttribute('aria-expanded', 'false');
-  await waitForPlacement();
-  badge.dispatchEvent(new FocusEvent('blur'));
-}
+const updateRight = rect(updateButton).right;
+api.update({stale:true});
+checks.footerRestoresNativeOnStaleData = !nativeCircleHidden() && canHit(nativeUsage) &&
+  canHit(updateButton) && rect(updateButton).right === updateRight;
+nativeUsage.setAttribute('aria-expanded', 'true');
+api.update(${JSON.stringify({ ...value, updatedAt: Date.now(), stale: false })});
+checks.footerPreservesOpenNativeUsage = !nativeCircleHidden() && canHit(nativeUsage) && canHit(updateButton);
+nativeUsage.setAttribute('aria-expanded', 'false');
+await waitForPlacement();
+checks.footerHidesNativeAfterMenuCloses = nativeCircleHidden() && canHit(updateButton);
+// If the native controls ever share a wrapper, keep the entire wrapper visible.
+usageItem.append(updateButton);
+await Promise.resolve();
+checks.footerPreservesSharedUpdateWrapper = !nativeCircleHidden() && canHit(updateButton);
+updateButton.remove();
+await waitForPlacement();
+checks.footerRestores = !badge.hidden && nativeCircleHidden() && !badge.hasAttribute('data-compact') && rect(badge).right === badgeBefore;
+badge.dispatchEvent(new FocusEvent('focus'));
+newProfile.setAttribute('aria-expanded', 'true');
+await waitForPlacement();
+checks.footerStaysVisibleForAvatar = api.status().placed && !tooltip.hidden && canHit(newProfile);
+newProfile.setAttribute('aria-expanded', 'false');
+badge.dispatchEvent(new FocusEvent('blur'));
 sidebar.inert = true;
 await waitForPlacement();
 checks.footerHiddenWhenSidebarInert = badge.hidden;
@@ -181,6 +191,7 @@ sidebar.inert = false;
 await waitForPlacement();
 checks.footerRestoredWhenSidebarReturns = api.status().placed;
 window.__codexUsageBadge.destroy();
+checks.footerNativeCircleRestoredOnDestroy = !nativeCircleHidden() && canHit(nativeUsage);
 const clean = !document.querySelector('#codex-usage-badge,#codex-usage-tooltip,#codex-usage-badge-style');
 const result = first.placed && first.mode === 'dual' && unique && text.includes('95%') && text.includes('53%') && expired.stale && expired.rings.every(r=>r.percent===null) && clean && Object.values(checks).every(Boolean);
 document.body.setAttribute('data-smoke-result', result ? 'PASS' : 'FAIL');
@@ -195,7 +206,7 @@ try {
   if (result.error || !result.stdout?.includes('data-smoke-result="PASS"')) {
     console.error(result.stdout?.match(/<\/script>([\s\S]*)<\/body>/)?.[1] || result.error?.message || result.stderr || `Browser exited ${result.status} without returning a DOM. Try EDGE_BIN with a working Chromium executable.`);
     process.exitCode = 1;
-  } else console.log('PASS: Chromium footer styling, centered ring labels, update-button clearance, narrow layout, open-menu visibility and legacy rail.');
+  } else console.log('PASS: Chromium native usage replacement and restoration, update-button clearance, narrow layout, open-menu visibility and legacy rail.');
 } finally {
   // The target is created above by mkdtemp, never a user-supplied path.
   try {

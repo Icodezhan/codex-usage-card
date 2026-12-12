@@ -1,0 +1,25 @@
+{
+  "version": "0.9.4-windows.18",
+  "date": "2026-12-12",
+  "archive": "CodexUsageCard-Windows-0.9.4-windows.18-x64.zip",
+  "bytes": 34034578,
+  "sha256": "c628192977e52f9a532748627312a8d54ac765f86e60963e248e7a2dc6861a97",
+  "platform": "windows",
+  "architecture": "x64",
+  "node": {
+    "version": "v24.14.1",
+    "authenticode": "Valid, OpenJS Foundation"
+  },
+  "changes": [
+    "Hide the native usage circle while the sidebar add-on displays fresh quota",
+    "Restore the native usage circle when quota is unavailable or the add-on cannot fit",
+    "Keep the native update button visible and clickable"
+  ],
+  "verification": {
+    "core_tests": "10 passed",
+    "browser_tests": "passed: native usage replacement, expiry and width fallback, update-button position and hit testing, shared wrapper, legacy rail",
+    "package": "CRC, all payload digests, source equality, extracted agent syntax and bundled runtime copy passed",
+    "live_client": "OpenAI.Codex 26.1209.2770.0, UI 59. Live quota and native circle hiding confirmed. Update-button behavior verified in Chromium simulation."
+  },
+  "includes_user_data": false
+}

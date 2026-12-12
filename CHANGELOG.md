@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4-windows.18 (2026-12-12)
+
+- Replace the native usage circle in the new sidebar footer while the add-on can display fresh quota. Restore the native circle if the add-on cannot fit or its quota is unavailable. Keep the native update button visible and clickable.
+
 ## 0.9.4-windows.17 (2026-12-12)
 
 - Blend the sidebar footer card into the native surface, center the quota labels in larger rings, and increase the percentage and reset-time font sizes.
