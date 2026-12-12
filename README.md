@@ -29,6 +29,8 @@
 
 ### macOS
 
+新版侧栏适配可下载 [macOS `0.9.5-macos.2` 预发布](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.5-macos.2)。此版本在插件能显示有效额度时隐藏官方额度圆圈，官方更新按钮继续显示。新版已通过浏览器回归，仍待 Mac 实机验证。下列步骤以已验证的 `macos.1` 为例。
+
 1. 从 [macOS `0.9.5-macos.1` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.5-macos.1) 下载 `CodexUsageCard-macOS-0.9.5-macos.1.zip`。此版本已正式发布，并通过用户的 Mac 实机验证。
 2. 在下载目录运行以下命令，对照 `.zip.sha256` 文件中的哈希值。确认一致后完整解压 ZIP。
 
