@@ -1,6 +1,6 @@
 # Codex Usage Card
 
-在 Codex 桌面客户端侧栏显示剩余额度。根据账号支持的额度窗口，显示五小时和周额度圆环。五小时下方显示重置时分（如 `18:30`），周额度下方显示重置日期（如 `11-10`），均按电脑本地时区换算。悬停或用键盘聚焦可查看完整重置信息。
+在 Codex 桌面客户端侧栏显示剩余额度。根据账号支持的额度窗口，显示五小时和周额度圆环。五小时额度显示重置时分（如 `18:30`），周额度显示重置日期（如 `11-10`）。悬停或用键盘聚焦可查看完整重置信息。Windows 版从 `0.9.4-windows.19` 起统一使用北京时间（`Asia/Shanghai`，UTC+8）。
 
 ## 效果图
 
@@ -14,11 +14,11 @@
 
 ### Windows 10/11 x64
 
-1. 从 [Windows `0.9.4-windows.18` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.4-windows.18) 下载 `CodexUsageCard-Windows-0.9.4-windows.18-x64.zip`。安装包内置 Node.js 24.14.1。
+1. 从 [Windows `0.9.4-windows.19` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.4-windows.19) 下载 `CodexUsageCard-Windows-0.9.4-windows.19-x64.zip`。安装包内置 Node.js 24.14.1。
 2. 在下载目录运行以下 PowerShell 命令，对照 `.zip.sha256` 文件中的哈希值。确认一致后完整解压 ZIP。
 
    ```powershell
-   Get-FileHash -Algorithm SHA256 -LiteralPath '.\CodexUsageCard-Windows-0.9.4-windows.18-x64.zip'
+   Get-FileHash -Algorithm SHA256 -LiteralPath '.\CodexUsageCard-Windows-0.9.4-windows.19-x64.zip'
    ```
 
 3. 双击解压目录中的 `Install.cmd`，等待安装成功。

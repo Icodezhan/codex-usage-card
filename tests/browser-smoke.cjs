@@ -13,8 +13,8 @@ if (!edge) throw new Error('Chrome or Microsoft Edge is required for the real-br
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-usage-card-browser-'));
 const fixture = path.join(temp, 'test.html');
 const value = formatRateLimits({ rateLimits: { planType: 'plus',
-  primary: { usedPercent: 5, windowDurationMins: 300, resetsAt:new Date(2026,10,9,18,30).getTime()/1000 },
-  secondary: { usedPercent: 47, windowDurationMins: 10080, resetsAt:new Date(2026,10,10,8,5).getTime()/1000 } } });
+  primary: { usedPercent: 5, windowDurationMins: 300, resetsAt: Date.parse('2026-11-09T10:30:00Z') / 1000 },
+  secondary: { usedPercent: 47, windowDurationMins: 10080, resetsAt: Date.parse('2026-11-10T00:05:00Z') / 1000 } } });
 fs.writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;height:100%;font-family:'Segoe UI',sans-serif}nav{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;box-sizing:border-box;padding:8px;width:54px;height:850px;background:#eee}main{flex:1;min-height:0;overflow:auto;width:36px}footer{display:flex;flex-direction:column;gap:8px;flex-shrink:0}button{box-sizing:border-box;width:36px;height:36px;flex-shrink:0;padding:0}
 </style></head><body><nav data-app-navigation-rail><main><button>Home</button></main><footer><button>Usage</button><button id="profile" aria-haspopup="menu" aria-expanded="false">Profile</button></footer></nav><script>

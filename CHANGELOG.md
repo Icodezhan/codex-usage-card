@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4-windows.19 (2026-12-18)
+
+- Format the five-hour reset time, weekly reset date, and detailed reset and credit expiry times in Asia/Shanghai (UTC+8), regardless of the Windows time zone.
+
 ## 0.9.4-windows.18 (2026-12-12)
 
 - Replace the native usage circle in the new sidebar footer while the add-on can display fresh quota. Restore the native circle if the add-on cannot fit or its quota is unavailable. Keep the native update button visible and clickable.

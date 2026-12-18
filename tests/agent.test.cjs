@@ -12,19 +12,26 @@ test('Plus renders independent five-hour and weekly remaining allowances', () =>
   assert.deepEqual(result.rings.map(r => r.percent), [95, 53]);
 });
 
-test('reset labels show local HH:mm and MM-DD, retaining full tooltip times', () => {
+test('reset labels and tooltip details show Beijing time for Plus and Pro', () => {
   const data = { rateLimits: { planType: 'plus',
-    primary: { usedPercent: 5, windowDurationMins: 300, resetsAt: new Date(2026,10,9,18,30).getTime()/1000 },
-    secondary: { usedPercent: 47, windowDurationMins: 10080, resetsAt: new Date(2026,10,10,8,5).getTime()/1000 } } };
+    primary: { usedPercent: 5, windowDurationMins: 300, resetsAt: Date.parse('2026-11-09T10:30:00Z') / 1000 },
+    secondary: { usedPercent: 47, windowDurationMins: 10080, resetsAt: Date.parse('2026-11-10T00:05:00Z') / 1000 } },
+    rateLimitResetCredits: { credits: [
+      { status: 'available', resetType: 'codexRateLimits', expiresAt: Date.parse('2026-11-30T16:00:00Z') / 1000 }
+    ] } };
   const value = formatRateLimits(data);
   assert.deepEqual(value.rings.map(r => r.resetText), ['18:30', '11-10']);
-  assert.match(value.rings[1].title, /08:05/);
+  assert.match(value.rings[0].title, /11\/9 18:30 重置/);
+  assert.match(value.rings[1].title, /11\/10 08:05 重置/);
+  assert.match(value.title, /最近到期：12\/1 00:00/);
   assert.equal(value.resetText, '18:30');
   data.rateLimits.planType = 'pro';
-  assert.equal(formatRateLimits(data).resetText, '11-10');
+  const pro = formatRateLimits(data);
+  assert.equal(pro.resetText, '11-10');
+  assert.match(pro.title, /11\/10 08:05 重置/);
 });
 
-test('reset labels follow the computer timezone across midnight and DST', () => {
+test('reset labels keep Beijing time across midnight and New York DST', () => {
   const { execFileSync } = require('node:child_process');
   const script = `const {formatRateLimits}=require(${JSON.stringify(require.resolve('../agent.cjs'))});
     console.log(JSON.stringify(process.argv.slice(1).map(iso => {
@@ -33,12 +40,9 @@ test('reset labels follow the computer timezone across midnight and DST', () => 
         primary:{usedPercent:0,windowDurationMins:300,resetsAt},
         secondary:{usedPercent:0,windowDurationMins:10080,resetsAt}}}).rings.map(r=>r.resetText);
     })));`;
-  for (const [tz, dates, expected] of [
-    ['Asia/Shanghai', ['2026-11-09T23:30:00Z'], [['07:30','11-10']]],
-    ['America/Los_Angeles', ['2026-11-09T23:30:00Z'], [['15:30','11-09']]],
-    ['UTC', ['2026-11-09T00:05:00Z'], [['00:05','11-09']]],
-    ['America/New_York', ['2026-03-08T06:30:00Z','2026-03-08T07:30:00Z'], [['01:30','03-08'],['03:30','03-08']]]
-  ]) {
+  const dates = ['2026-11-09T16:00:00Z', '2026-03-08T06:30:00Z', '2026-03-08T07:30:00Z'];
+  const expected = [['00:00', '11-10'], ['14:30', '03-08'], ['15:30', '03-08']];
+  for (const tz of ['Asia/Shanghai', 'UTC', 'America/New_York']) {
     const output = execFileSync(process.execPath, ['-e',script,...dates], {
       env:{...process.env,TZ:tz}, encoding:'utf8', windowsHide:true });
     assert.deepEqual(JSON.parse(output), expected, tz);

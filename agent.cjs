@@ -4,11 +4,20 @@
 function remainingPercent(used) { return Math.max(0, Math.min(100, Math.round(100 - used))); }
 function validWindow(value) { return value != null && Number.isFinite(value.usedPercent); }
 function isCodexLimit(value) { return value?.limitId == null || value.limitId === 'codex'; }
-function formatResetTime(seconds) {
+const resetTimeZone = 'Asia/Shanghai';
+const clockOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: resetTimeZone };
+const resetClock = new Intl.DateTimeFormat('zh-CN', clockOptions);
+const resetMonthDay = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', timeZone: resetTimeZone });
+const resetDetails = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', ...clockOptions });
+
+function resetDate(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const date = new Date(seconds * 1000);
-  if (!Number.isFinite(date.getTime())) return null;
-  return new Intl.DateTimeFormat('zh-CN', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}).format(date);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+function formatResetTime(seconds) {
+  const date = resetDate(seconds);
+  return date ? resetDetails.format(date) : null;
 }
 function durationLabel(minutes) {
   for (const [unit, label] of [[10080,'周'],[1440,'天'],[60,'小时']]) {
@@ -18,14 +27,12 @@ function durationLabel(minutes) {
 }
 // Reset labels adapted from NANAiiiii/codex-usage-card (MIT, Windows 0.1.4).
 function formatResetText(window) {
-  if (!validWindow(window) || !Number.isFinite(window.resetsAt) || window.resetsAt <= 0) return null;
-  const date = new Date(window.resetsAt * 1000);
-  if (!Number.isFinite(date.getTime())) return null;
-  const pad = n => String(n).padStart(2, '0');
-  // Local Date getters follow the computer timezone, including DST and date rollover.
+  if (!validWindow(window)) return null;
+  const date = resetDate(window.resetsAt);
+  if (!date) return null;
   return window.windowDurationMins >= 10080
-    ? `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-    : `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    ? resetMonthDay.format(date).replace('/', '-')
+    : resetClock.format(date);
 }
 function formatResetCredits(response) {
   const credits = response?.rateLimitResetCredits;
@@ -884,7 +891,7 @@ function windowsCodexCandidates(appPath) {
     path.join(root, 'resources', 'codex-cli', 'codex.exe')];
 }
 
-var AGENT_VERSION = '0.9.4-windows.18';
+var AGENT_VERSION = '0.9.4-windows.19';
 
 function parseArgs(argv) {
   const options = {
