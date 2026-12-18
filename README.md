@@ -1,6 +1,6 @@
 # Codex Usage Card
 
-在 Codex 桌面客户端侧栏显示剩余额度。根据账号支持的额度窗口，显示五小时和周额度圆环。五小时下方显示重置时分（如 `18:30`），周额度下方显示重置日期（如 `11-10`），均按电脑本地时区换算。悬停或用键盘聚焦可查看完整重置信息。
+在 Codex 桌面客户端侧栏显示剩余额度。根据账号支持的额度窗口，显示五小时和周额度圆环。五小时额度显示重置时分（如 `18:30`），周额度显示重置日期（如 `11-10`）。悬停或用键盘聚焦可查看完整重置信息。macOS 版从 `0.9.5-macos.3` 起统一使用北京时间（`Asia/Shanghai`，UTC+8）。
 
 ## 效果图
 
@@ -29,7 +29,7 @@
 
 ### macOS
 
-新版侧栏适配可下载 [macOS `0.9.5-macos.2` 预发布](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.5-macos.2)。此版本在插件能显示有效额度时隐藏官方额度圆圈，官方更新按钮继续显示。新版已通过浏览器回归，仍待 Mac 实机验证。下列步骤以已验证的 `macos.1` 为例。
+新版侧栏适配可下载 [macOS `0.9.5-macos.3` 预发布](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.5-macos.3)。额度标签、悬浮详情和重置卡到期时间均使用北京时间。此版本在插件能显示有效额度时隐藏官方额度圆圈，官方更新按钮继续显示。此安装包仍待 Mac 实机验证。下列步骤以已验证的 `macos.1` 为例。
 
 1. 从 [macOS `0.9.5-macos.1` 发布页](https://github.com/Icodezhan/codex-usage-card/releases/tag/v0.9.5-macos.1) 下载 `CodexUsageCard-macOS-0.9.5-macos.1.zip`。此版本已正式发布，并通过用户的 Mac 实机验证。
 2. 在下载目录运行以下命令，对照 `.zip.sha256` 文件中的哈希值。确认一致后完整解压 ZIP。
@@ -61,7 +61,7 @@
 
 ## English quick start
 
-Codex Usage Card adds remaining quota rings and local reset times to the Codex desktop sidebar. Choose your platform ZIP from [Releases](https://github.com/Icodezhan/codex-usage-card/releases), verify it against the accompanying `.zip.sha256` file, and extract the entire archive.
+Codex Usage Card adds remaining quota rings and reset times to the Codex desktop sidebar. On macOS `0.9.5-macos.3` and later, reset times and credit expiry use Beijing time (`Asia/Shanghai`, UTC+8). Choose your platform ZIP from [Releases](https://github.com/Icodezhan/codex-usage-card/releases), verify it against the accompanying `.zip.sha256` file, and extract the entire archive.
 
 - On **Windows x64**, run `Install.cmd`, quit Codex including its tray instance, then launch it using the **Codex Usage Card** desktop shortcut.
 - On **macOS**, run `安装.command` or `node manage.cjs install` with Node.js 24 or later. Quit Codex with **⌘Q** and reopen it from its original icon. This release has been verified by a user on a Mac.

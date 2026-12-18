@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "CodexUsageCard-macOS-0.9.5"
 UPSTREAM_SHA256 = "7f2a8256738e4d03359a028f18f265518593beed452c4b6279013976ec11ba8c"
-VERSION = "0.9.5-macos.2"
+VERSION = "0.9.5-macos.3"
 PRODUCT = f"CodexUsageCard-macOS-{VERSION}"
 
 

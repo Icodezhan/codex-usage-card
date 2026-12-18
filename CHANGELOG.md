@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5-macos.3 (2026-12-18)
+
+- Format the five-hour reset time, weekly reset date, tooltip reset times, and reset credit expiry in Asia/Shanghai (UTC+8) across system time zones.
+
 ## v0.9.4 Beta — first public release (macOS, 2026-10-28)
 
 - Usage-only sidebar card with remaining-rate-limit ring(s); separate 5-hour and weekly rings when the rate-limit response supports them.

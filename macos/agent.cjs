@@ -4,6 +4,12 @@
 function remainingPercent(used) { return Math.max(0, Math.min(100, Math.round(100 - used))); }
 function validWindow(value) { return value != null && Number.isFinite(value.usedPercent); }
 function isCodexLimit(value) { return value?.limitId == null || value.limitId === 'codex'; }
+const resetTimeZone = 'Asia/Shanghai';
+const clockOptions = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: resetTimeZone };
+const resetClock = new Intl.DateTimeFormat('zh-CN', clockOptions);
+const resetMonthDay = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', timeZone: resetTimeZone });
+const resetDetails = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', ...clockOptions });
+
 function resetDate(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const date = new Date(seconds * 1000);
@@ -11,16 +17,13 @@ function resetDate(seconds) {
 }
 function formatResetTime(seconds) {
   const date = resetDate(seconds);
-  if (!date) return null;
-  return new Intl.DateTimeFormat('zh-CN', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false}).format(date);
+  return date ? resetDetails.format(date) : null;
 }
 // Reset labels adapted from NANAiiiii/codex-usage-card (MIT), as in our Windows fork.
 function formatResetText(window, weekly) {
   const date = validWindow(window) && resetDate(window.resetsAt);
   if (!date) return null;
-  const pad = n => String(n).padStart(2, '0');
-  return weekly ? `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-    : `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return weekly ? resetMonthDay.format(date).replace('/', '-') : resetClock.format(date);
 }
 function durationLabel(minutes) {
   for (const [unit, label] of [[10080,'周'],[1440,'天'],[60,'小时']]) {
@@ -999,7 +1002,7 @@ function windowsCodexCandidates(appPath) {
     path.join(root, 'resources', 'codex-cli', 'codex.exe')];
 }
 
-var AGENT_VERSION = '0.9.5-macos.2';
+var AGENT_VERSION = '0.9.5-macos.3';
 function parseArgs(argv) {
   const options = {
     port: Number(process.env.CODEX_BADGE_PORT) || 39222,
