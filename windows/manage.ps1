@@ -73,6 +73,37 @@ function Find-App {
     )) { if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate } }
     throw 'Codex desktop app not found. Set CODEX_BADGE_APP to its executable path.'
 }
+function Get-ClientPackageFamily([string]$AppPath) {
+    foreach ($package in (Get-AppxPackage -Name OpenAI.Codex)) {
+        if (!$AppPath.StartsWith($package.InstallLocation + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $manifest = Get-AppxPackageManifest -Package $package.PackageFullName
+        $entry = $manifest.Package.Applications.Application | Where-Object Id -eq 'App'
+        if (!$entry -or [IO.Path]::GetFullPath((Join-Path $package.InstallLocation $entry.Executable)) -ine $AppPath) {
+            throw 'Cannot match the official ChatGPT App entry to the installed executable.'
+        }
+        Add-Type -Path (Join-Path $PSScriptRoot 'PackageActivation.cs')
+        return $package.PackageFamilyName
+    }
+    if ($AppPath -match '\\WindowsApps\\OpenAI\.Codex_') { throw 'ChatGPT package registration is unavailable.' }
+}
+function Start-UsageClient([string]$AppPath, [string]$Family, [switch]$ColdStart) {
+    $flags = if ($ColdStart) { "--remote-debugging-address=127.0.0.1 --remote-debugging-port=$Port" } else { '' }
+    if ($Family) {
+        $appId = $Family + '!App'
+        Write-LaunchLog ("Activating MSIX " + $appId)
+        return [CodexUsageCard.PackageActivation]::Launch($appId, $flags)
+    }
+    # Only standalone installations have no registered package.
+    $options = @{ FilePath=$AppPath; WorkingDirectory=(Split-Path -Parent $AppPath); WindowStyle='Normal'; PassThru=$true }
+    if ($flags) { $options.ArgumentList = $flags }
+    return (Start-Process @options).Id
+}
+function Confirm-UsageIdentity([string]$Family, [int]$ProcessId) {
+    if (!$Family) { return }
+    $actual = [CodexUsageCard.PackageActivation]::Family($ProcessId)
+    if ($actual -ne $Family) { throw "Unexpected Windows package for usage connection: $actual" }
+    Write-LaunchLog "Verified Windows package identity: $actual; PID=$ProcessId"
+}
 function Read-Manifest {
     if (!(Test-Path -LiteralPath $ManifestPath)) { throw 'Not installed. Run: node manage.cjs install' }
     $manifest = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -220,9 +251,9 @@ switch ($Action) {
         $NodePath = Install-BundledNode $SourceRoot $InstallRoot $NodePath
         if ([IO.Path]::GetFullPath($SourceRoot) -ne [IO.Path]::GetFullPath($InstallRoot)) {
             foreach ($file in @('agent.cjs','manage.cjs','LICENSE')) { Copy-Item -LiteralPath (Join-Path $SourceRoot $file) -Destination $InstallRoot -Force }
-            foreach ($file in @('manage.ps1','runner.cjs','entry.vbs','doctor.cjs','icon.ps1','window-icon.ps1','WindowIconGuard.cs')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $InstallRoot 'windows') -Force }
+            foreach ($file in @('manage.ps1','runner.cjs','entry.vbs','doctor.cjs','icon.ps1','window-icon.ps1','WindowIconGuard.cs','PackageActivation.cs')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $InstallRoot 'windows') -Force }
         }
-        Save-Json $ManifestPath ([ordered]@{ product=$Product; version='0.9.4-windows.19'; installRoot=$InstallRoot; node=$NodePath; entryMode='desktop-launcher'; installedAt=(Get-Date).ToUniversalTime().ToString('o') })
+        Save-Json $ManifestPath ([ordered]@{ product=$Product; version='0.9.4-windows.20'; installRoot=$InstallRoot; node=$NodePath; entryMode='desktop-launcher'; installedAt=(Get-Date).ToUniversalTime().ToString('o') })
         $entry = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $InstallRoot 'windows\manage.ps1') + '"'
         $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $hostPath=Join-Path $env:WINDIR 'System32\wscript.exe'
@@ -264,19 +295,22 @@ switch ($Action) {
         Write-LaunchLog 'Agent is running; checking Codex.'
         $running = @(Get-CimInstance Win32_Process -Filter "Name = 'ChatGPT.exe' OR Name = 'Codex.exe'" | Where-Object { $_.ExecutablePath -eq $app -and $_.CommandLine -notmatch '--type=' })
         if ($running.Count -gt 0) {
-            $debugEnabled = @($running | Where-Object CommandLine -Match '--remote-debugging-port=39222').Count -gt 0
-            if (!$debugEnabled) { throw 'Codex is already running without the usage-card connection. Fully quit Codex (including its tray icon), then open the Codex Usage Card shortcut. Your active session has not been closed.' }
+            $debugClients = @($running | Where-Object CommandLine -Match '--remote-debugging-port=39222(\s|$)')
+            if (!$debugClients.Count) { throw 'Codex is already running without the usage-card connection. Fully quit Codex (including its tray icon), then open the Codex Usage Card shortcut. Your active session has not been closed.' }
             # Invoke the real application's single-instance activation so a
             # window hidden in the tray is shown, while retaining its flags.
-            Start-Process -FilePath $app -WorkingDirectory (Split-Path -Parent $app) -WindowStyle Normal | Out-Null
+            $family = Get-ClientPackageFamily $app
+            Confirm-UsageIdentity $family $debugClients[0].ProcessId
+            $null = Start-UsageClient $app $family
             Write-LaunchLog 'Existing Codex session activated without restarting.'
             Sync-UsageCardWindowIcons $app
             Write-Output 'Codex is already running with the usage-card connection.'
         } else {
             $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
             if ($listeners.Count -gt 0) { throw "Port $Port is in use. Refusing to launch against another process." }
-            $launched = Start-Process -FilePath $app -ArgumentList @('--remote-debugging-address=127.0.0.1', '--remote-debugging-port=39222') -WorkingDirectory (Split-Path -Parent $app) -WindowStyle Normal -PassThru
-            Write-LaunchLog ('Codex process requested; PID=' + $launched.Id)
+            $family = Get-ClientPackageFamily $app
+            $launchId = Start-UsageClient $app $family -ColdStart
+            Write-LaunchLog ('Codex process requested; PID=' + $launchId)
             $ready = $false
             for ($i=0; $i -lt 80; $i++) {
                 Start-Sleep -Milliseconds 250
@@ -286,10 +320,11 @@ switch ($Action) {
                 } catch { }
             }
             if (!$ready) {
-                $launched.Refresh()
-                $exitInfo = if ($launched.HasExited) { ' Process exit code: ' + $launched.ExitCode + '.' } else { ' The process is still running.' }
+                $exitInfo = if (Get-Process -Id $launchId -ErrorAction SilentlyContinue) { ' The process is still running.' } else { ' The activation process exited.' }
                 throw ('Codex did not expose its local usage-card connection within 20 seconds.' + $exitInfo + ' See launcher.log in ' + $InstallRoot)
             }
+            $listener = Get-NetTCPConnection -State Listen -LocalPort $Port -LocalAddress '127.0.0.1' -ErrorAction Stop
+            Confirm-UsageIdentity $family $listener.OwningProcess
             Write-LaunchLog 'Codex main window and local debugging connection verified.'
             Sync-UsageCardWindowIcons $app
             Write-Output 'Codex main window and usage-card connection verified.'

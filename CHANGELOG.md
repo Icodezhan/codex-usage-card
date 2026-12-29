@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4-windows.20 (2026-12-28)
+
+- Launch the Microsoft Store client through IApplicationActivationManager and verify the package identity of the process serving the quota card. This fixes updater initialization failures caused by launching the executable directly.
+
 ## 0.9.4-windows.19 (2026-12-18)
 
 - Format the five-hour reset time, weekly reset date, and detailed reset and credit expiry times in Asia/Shanghai (UTC+8), regardless of the Windows time zone.

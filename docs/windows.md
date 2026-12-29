@@ -1,6 +1,6 @@
 # Windows 安装与使用
 
-这是基于上游 v0.9.4 Beta 的非官方 Windows 适配版 `0.9.4-windows.19`。
+这是基于上游 v0.9.4 Beta 的非官方 Windows 适配版 `0.9.4-windows.20`。
 
 ## 环境与安装
 
@@ -28,7 +28,7 @@ node manage.cjs install
 2. 打开桌面的 **Codex Usage Card** 快捷方式；也可在项目目录运行 `node manage.cjs launch`。
 3. 等待约 5–15 秒，圆环会在可见导航栏底部出现。悬停或键盘聚焦显示重置时间。
 
-该入口会解析最新安装的客户端位置，使用 `--remote-debugging-address=127.0.0.1 --remote-debugging-port=39222` 启动原始 exe。Windows 版不会自动终止、重启已有会话；若当前实例没有该端口，启动器会要求先完全退出。
+商店版通过 IApplicationActivationManager 激活已注册的 ChatGPT 主入口，以保留 Windows 程序包身份。启动器核对本地连接所属进程的包身份。冷启动时传入 `--remote-debugging-address=127.0.0.1 --remote-debugging-port=39222` 。Windows 版不会自动终止、重启已有会话；若当前实例没有该端口，启动器会要求先完全退出。
 
 ## 原始启动入口
 

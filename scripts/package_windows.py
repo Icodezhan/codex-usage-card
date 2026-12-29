@@ -15,7 +15,7 @@ PRODUCT = f"CodexUsageCard-Windows-{VERSION}-x64"
 FILES = [
     "LICENSE", "agent.cjs", "manage.cjs", "windows/manage.ps1",
     "windows/runner.cjs", "windows/doctor.cjs", "windows/icon.ps1", "windows/entry.vbs",
-    "windows/window-icon.ps1", "windows/WindowIconGuard.cs",
+    "windows/window-icon.ps1", "windows/WindowIconGuard.cs", "windows/PackageActivation.cs",
 ]
 README = """Codex Usage Card — Windows 安装包
 版本：{version}（Windows x64）
@@ -55,7 +55,7 @@ README = """Codex Usage Card — Windows 安装包
 - 使用本机回环 CDP 端口 39222，该接口可以执行窗口脚本。不要转发或对外开放此端口。
 - 这是非官方适配，依赖客户端内部接口，客户端更新后可能需要更新适配。
 - 此包已在当前电脑验证打包完整性、运行时和回归测试；尚未在你的另一台电脑上实际安装验证。
-- 当前已核对导航结构和重置时间显示的客户端版本：26.1029.7803.0。
+- 已在商店版 ChatGPT 26.1218.14179.0 上验证桌面快捷方式启动后保留程序包身份，额度卡正常显示，官方更新器未再报告初始化失败。
 - 已在本机客户端 26.1209.2770.0 确认底部额度卡正常显示，官方额度圆圈已隐藏。
 - 更新按钮使用真实浏览器模拟验证，尚未执行真实客户端更新安装流程。
 
